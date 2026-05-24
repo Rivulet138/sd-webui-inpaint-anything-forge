@@ -6,7 +6,19 @@ from functools import wraps
 
 import torch
 from modules import devices, safe, shared
-from modules.sd_models import load_model, reload_model_weights
+
+try:
+    from modules.sd_models import load_model, reload_model_weights
+except ImportError:
+    load_model = None
+    reload_model_weights = None
+
+try:
+    from modules import sd_models
+    from modules_forge import main_entry
+except ImportError:
+    sd_models = None
+    main_entry = None
 
 backup_sd_model, backup_device, backup_ckpt_info = None, None, None
 model_access_sem = threading.Semaphore(1)
@@ -23,10 +35,23 @@ def is_sdxl_lowvram(sd_model):
 
 
 def webui_reload_model_weights(sd_model=None, info=None):
-    try:
-        reload_model_weights(sd_model=sd_model, info=info)
-    except Exception:
-        load_model(checkpoint_info=info)
+    if reload_model_weights is not None:
+        try:
+            reload_model_weights(sd_model=sd_model, info=info)
+            return
+        except Exception:
+            if load_model is not None:
+                load_model(checkpoint_info=info)
+                return
+
+    if info is not None and main_entry is not None:
+        main_entry.checkpoint_change(info.short_title, preset=None, save=False, refresh=True)
+        if sd_models is not None:
+            sd_models.forge_model_reload()
+        return
+
+    if sd_models is not None:
+        sd_models.forge_model_reload()
 
 
 def pre_offload_model_weights(sem):

@@ -4,7 +4,10 @@ import hashlib
 
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 
-import imghdr
+try:
+    import imghdr
+except ModuleNotFoundError:
+    from lama_cleaner import compat_imghdr as imghdr
 import io
 import logging
 import multiprocessing

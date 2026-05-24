@@ -1,5 +1,8 @@
 import os
-import imghdr
+try:
+    import imghdr
+except ModuleNotFoundError:
+    from lama_cleaner import compat_imghdr as imghdr
 import argparse
 from pathlib import Path
 
